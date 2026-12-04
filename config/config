@@ -7,16 +7,18 @@ framerate = 60
 # Gain applied after the automatic level normalization.
 sensitivity = 1.0
 # Panels in display order. Built-ins: 808, dive, reese, tan, fm, saw, sinc, logistic, spectrum
-# (or a group name: math, cern, hole)
+# (or a group name: math, cern, hole, dist)
 # Custom panels defined below can be listed here by their key, and `controls` adds a
 # panel with your [slider.*] values (see the end of this file).
 panels = 808, dive, reese, tan, fm, saw, sinc, logistic, spectrum, bell
-# Pages that n flips through, separated by |. The groups math, cern and hole stand for
+# Pages that n flips through, separated by |. The groups math, cern, hole and dist stand for
 # every built-in math panel, the eleven CERN panels (rf, bend, bunch, gamma, cold, ramp,
-# beams, squeeze, overlap, collide, higgs) and the ten black hole panels (horizon, sos,
-# light, engines, noway, tides, headfeet, crush, spaghetti, singular).
-# Default: this panels line, then the CERN page, then the black hole page.
-# pages = math | cern | hole
+# beams, squeeze, overlap, collide, higgs), the ten black hole panels (horizon, sos,
+# light, engines, noway, tides, headfeet, crush, spaghetti, singular) and the eight
+# distributions (normal, uniform, exponential, lognormal, bernoulli, binomial, poisson,
+# geometric).
+# Default: this panels line, then the CERN page, the black hole page and the distributions page.
+# pages = math | cern | hole | dist
 # auto, or COLSxROWS such as 3x3 or 4x2
 layout = auto
 # 0 = no formulas, 1 = formula + live values, 2 = also the identity / pitch law
@@ -44,9 +46,13 @@ channels = 2
 fifo = /tmp/mpd.fifo
 
 [color]
-# phonk, ocean, ember, matrix, mono, wal (reads ~/.cache/wal/colors.json),
-# or chroma, which recolors everything by the note that is playing (C red, round the wheel to B).
+# phonk, ocean, ember, matrix, mono, dist (the distributions poster: a color per panel),
+# wal (reads ~/.cache/wal/colors.json), or chroma, which recolors everything by the note
+# that is playing (C red, round the wheel to B).
 theme = phonk
+# A page with a theme of its own (the distributions page: dist) shows it, unless you pick
+# a theme with --theme or t, or set a gradient. off: every page uses the theme above.
+# page_themes = on
 # Optional custom gradient, overrides the theme:
 # gradient = #8a3ffc, #ff3fa4, #ffe14d
 # truecolor, 256 or none
@@ -233,6 +239,62 @@ sound = A soft kick thump: the Gaussian is the smoothest pulse, with no sharp ed
 # [tune.bell]
 # drive = sub
 # curve = 2
+
+# ----------------------------------------------------------------- the distributions page
+# Eight distributions after the "Probability Distributions" poster (@DataScienceFoundry).
+# Continuous ones shade the area left of their dot and print it as P(X ≤ x); discrete ones
+# draw bar height = probability on a fixed scale. Which sound moves which parameter is a
+# design proposal; each default below is shown, change any of them.
+# [tune.normal]
+# drive = rms           # loudness widens the bell
+# sigma_min = 0.35      # quiet: narrow and tall
+# sigma_max = 1.0       # loud: wide and flat
+# mu_span = 1.0         # how far the bass note moves μ
+# z_min = 0.4           # the dot at μ + zσ, z from brightness
+# z_max = 1.8
+#
+# [tune.uniform]
+# drive = bass          # the bass widens [a, b]; the top 1/(b − a) drops
+# w_min = 1.0
+# w_max = 5.0
+#
+# [tune.exponential]
+# drive = kick          # every kick steepens the decay
+# lam_min = 1.0
+# lam_max = 3.0
+# x_dot = 0.8
+# decay_ms = 400        # how fast it relaxes after a kick
+#
+# [tune.lognormal]
+# drive = lowmid        # the peak slides left, the tail grows
+# mu = 0.3
+# sigma_min = 0.25
+# sigma_max = 0.75
+# x_dot = 2.2
+#
+# [tune.bernoulli]
+# drive = max(kick, snare)
+# p_min = 0.333         # the poster: yes about half as tall as no
+# p_max = 0.8
+# flash = 0.3           # seconds the dot shows a kick's trial
+#
+# [tune.binomial]
+# drive = mid
+# n = 20                # the poster: 20 coin flips
+# p_min = 0.2
+# p_max = 0.8
+#
+# [tune.poisson]
+# drive = max(hat, flux)
+# lam_min = 1.0
+# lam_max = 8.0
+# k_max = 16
+#
+# [tune.geometric]
+# drive = presence
+# p_min = 0.1667        # 1/6: rolls to a six
+# p_max = 0.6
+# k_max = 30
 
 # ----------------------------------------------------------------- sliders
 # A [slider.NAME] section adds a manual control with its own range. Its value is a name

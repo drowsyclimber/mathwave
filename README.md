@@ -12,6 +12,10 @@ Press `n` for a second page, [the CERN page](#the-cern-page): eleven panels that
 
 Press `n` again for [the black hole page](#the-black-hole-page): your last 66.5 seconds inside Sagittarius A*, with a lensed black hole drawn over every formula and each panel labeled PHYSICS, MIXED or METAPHOR. A `spin` knob turns it into a [spinning Kerr hole](#spin).
 
+Press `n` once more for [the distributions page](#the-distributions-page): eight probability distributions, one example each, laid out like the poster they come from, with the area under each curve and the height of each bar as the probability.
+
+[![mathwave distributions page](docs/mathwave-dist.png)](#the-distributions-page)
+
 ## Panels
 
 | # | Key | Formula plotted | Driven by |
@@ -111,18 +115,44 @@ The spin of Sagittarius A* is not pinned down yet, so the default stays at 0. To
 spin = 0.9
 ```
 
+## The distributions page
+
+The fourth page, after the "Probability Distributions" poster reel by Data Science Foundry ([@datasciencefoundry](https://www.instagram.com/reel/DfpAdGfhUio/), set to SEVER, "Legacy"). The reel is one still poster for the whole track, so the page is one still layout too: all eight distributions play at once, as the poster's rows, and the music moves their parameters. Nothing is revealed in sequence.
+
+Each row reads like the poster: the name in its color, the formula with its live values, the chart in the middle, then what it describes and an example. A dot marks each chart, in the panel's color on the curves and white on the bars, and the music moves it.
+
+The rule the page shows:
+
+- **Continuous: area under the curve = probability.** The area left of the dot is shaded and printed as `P(X≤x)`. A loud passage or a kick changes the shape, so the shaded area changes with it.
+- **Discrete: bar height = probability.** Bars are drawn on a fixed probability scale per panel, so a bar that grows really did become more likely.
+
+| # | Key | Distribution | Formula | Driven by | What moves | e.g. |
+|---|-----|--------------|---------|-----------|------------|------|
+| 1 | `normal` | Normal | `e^(−z²/2) / (σ√(2π))`, `z = (x − μ)/σ` | loudness, with the bass note and brightness | loud widens and flattens the bell (σ), the bass note moves μ, brightness slides the dot down the right slope | sensor noise |
+| 2 | `uniform` | Uniform | `1/(b − a)` for `a < x < b` | bass | the interval widens and the flat top drops, so the area stays 1; the dot rides the top edge each beat | rounding error |
+| 3 | `exponential` | Exponential | `λ·e^(−λx)` for `x > 0` | kick | each kick raises λ: a steeper decay that relaxes back; the dot slides down the curve | next email |
+| 4 | `lognormal` | Log-normal | `e^(−z²/2) / (xσ√(2π))`, `z = (ln x − μ)/σ` | low mids | σ grows: the peak slides left and the tail lengthens | incomes |
+| 5 | `bernoulli` | Bernoulli | `p` if `k = 1`, `1 − p` if `k = 0` | kick and snare | p rises: yes grows, no shrinks; every kick runs a trial and the dot flashes over its outcome | rain today |
+| 6 | `binomial` | Binomial | `C(n,k)·pᵏ·(1 − p)ⁿ⁻ᵏ` | mids | p moves the bell of bars across n = 20 trials; the dot sits on the peak | 20 coin flips |
+| 7 | `poisson` | Poisson | `λᵏ·e^(−λ) / k!` | hi-hats and spectral change | λ rises and the skewed bars shift right; the dot rides just right of the tallest | emails / hour |
+| 8 | `geometric` | Geometric | `(1 − p)ᵏ⁻¹·p` | presence | p rises: the bars fall off faster; at rest p = 1/6 | rolls to a six |
+
+The "driven by" column is a design proposal, not something in the reel: each sound was picked so its shape moves clearly. Every distribution has a `[tune.<key>]` section with the usual drive, gain, threshold, curve, min, max and smoothing keys, plus its own knobs (`mathwave --list-knobs poisson`), and works in tune mode.
+
+The page brings its own `dist` theme: black, a golden-yellow title, white text and the poster's color for each distribution. It shows unless you pick a theme with `--theme` or `t`, set a gradient, or set `page_themes = off` under `[color]`. Wide terminals (96 columns and 5 rows per panel) get the poster's rows; smaller ones a compact grid, with every detail one keypress away (`1`–`8`).
+
 ## Pages
 
-Pages are configurable. By default page 1 is your `panels` line, then the CERN page and the black hole page (or the math page, if your `panels` line is one of the groups). To set your own:
+Pages are configurable. By default page 1 is your `panels` line, then the CERN page, the black hole page and the distributions page (or the math page, if your `panels` line is one of the groups). To set your own:
 
 ```ini
 [general]
-pages = math | cern | hole
+pages = math | cern | hole | dist
 # or mix them: two groups and some single panels
 # pages = 808, sinc, bell | rf, bend, gamma, ramp | collide, higgs
 ```
 
-`math`, `cern` and `hole` work as group names anywhere a panel list is expected, so `mathwave --panels hole` shows only the black hole page.
+`math`, `cern`, `hole` and `dist` work as group names anywhere a panel list is expected, so `mathwave --panels hole` shows only the black hole page and `mathwave --panels dist` only the distributions.
 
 ## Install
 
@@ -147,6 +177,8 @@ mathwave --panels 808,dive,reese,tan --layout 2x2
 mathwave --focus 3            # start with the Reese panel full screen
 mathwave --page 2             # start on the CERN page
 mathwave --page 3             # start on the black hole page
+mathwave --page 4             # start on the distributions page
+mathwave --panels dist        # only the distributions page
 mathwave --panels cern        # only the CERN page
 mathwave --formulas           # print every formula, its drive and what it sounds like
 mathwave --list-features      # every band and feature you can drive a panel with
@@ -183,7 +215,7 @@ Keys (also `mathwave --keys`):
 | Esc | close tune mode, controls or meters; quit from the grid |
 | `q` | quit |
 
-Themes: `phonk`, `ocean`, `ember`, `matrix`, `mono`, `wal`, which reads `~/.cache/wal/colors.json` so it follows a pywal-based Hyprland rice, and `chroma`, which recolors everything by the note that is playing (C is red, and the hue goes round the color wheel to B).
+Themes: `phonk`, `ocean`, `ember`, `matrix`, `mono`, `dist` (the distributions poster, a color per panel), `wal`, which reads `~/.cache/wal/colors.json` so it follows a pywal-based Hyprland rice, and `chroma`, which recolors everything by the note that is playing (C is red, and the hue goes round the color wheel to B).
 
 ## Config
 

@@ -40,6 +40,7 @@ class Config:
     theme: str = "phonk"
     gradient: list[str] | None = None
     color_mode: str = "truecolor"
+    page_themes: bool = True  # a page with its own theme (dist) shows it unless you picked one
     # [smoothing]
     attack: float = 0.65
     decay: float = 0.90
@@ -303,6 +304,8 @@ def _read_values(cfg: Config, g, i, c, s) -> None:
     if c.get("gradient"):
         cfg.gradient = [v.strip() for v in c["gradient"].split(",") if v.strip()]
     cfg.color_mode = c.get("mode", cfg.color_mode) or "truecolor"
+    if c.get("page_themes"):
+        cfg.page_themes = _bool(c["page_themes"], "page_themes")
 
     cfg.attack = float(s.get("attack", cfg.attack))
     cfg.decay = float(s.get("decay", cfg.decay))

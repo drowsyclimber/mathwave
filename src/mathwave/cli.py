@@ -21,6 +21,7 @@ from .controls import Hit, Mouse, SliderBank, TuneSession, parse_input, slider_u
 from .dsp import BANDS, FEATURE_INFO, Analyzer, Features
 from .blackhole import HOLE
 from .cern import CERN
+from .dist import DIST
 from .panels import BUILTIN, COMMON_KEYS, DEFAULT_ORDER, GROUPS, Controls, expand, inline_bands, make_panels
 from .render import DYNAMIC_THEMES, THEMES, Renderer, drive_label
 
@@ -28,7 +29,7 @@ THEME_ORDER = list(THEMES) + DYNAMIC_THEMES
 KEY_HELP = [
     ("1-9, 0", "show that panel full screen (0 is panel 10); the same key again or g returns"),
     (". ,", "focus the next or previous panel (reaches panel 11 and beyond)"),
-    ("n, N", "next or previous page: the math panels, the CERN page and the black hole page"),
+    ("n, N", "next or previous page: the math panels, the CERN page, the black hole page and the distributions page"),
     ("k", "tune mode: the focused panel's settings as sliders (opens panel 1 from the grid)"),
     ("c", "full-screen controls: your [slider.*] values"),
     ("↑ ↓, Tab", "pick a slider (in tune mode, the controls view or a controls panel)"),
@@ -70,7 +71,7 @@ def parse_args(argv=None):
     ap.add_argument("--fft-size", type=int, help="FFT size: 1024, 2048 (default), 4096, 8192 or 16384")
     ap.add_argument("--bpm", help="fixed tempo, or auto to detect it from kicks")
     ap.add_argument("--focus", type=int, help="start with panel N full screen")
-    ap.add_argument("--page", type=int, help="start on page N (n flips pages; by default 2 is CERN, 3 is the black hole)")
+    ap.add_argument("--page", type=int, help="start on page N (n flips pages; by default 2 is CERN, 3 the black hole, 4 the distributions)")
     ap.add_argument("--meters", action="store_true", help="start in the live meter view")
     ap.add_argument("--controls", action="store_true", help="start in the full-screen controls view")
     ap.add_argument("--tune", action="store_true", help="start in tune mode (on --focus N, or panel 1)")
@@ -144,11 +145,11 @@ def build_panels(cfg: Config):
 
 def page_list(cfg: Config) -> list[list[str]]:
     """The pages n flips through: [general] pages, or the panels line followed by the
-    other built-in pages (math, cern, hole)."""
+    other built-in pages (math, cern, hole, dist)."""
     if cfg.pages:
         return cfg.pages
     first = expand(cfg.panels)
-    groups = [GROUPS[g] for g in ("math", "cern", "hole")]
+    groups = [GROUPS[g] for g in ("math", "cern", "hole", "dist")]
     others = [g for g in groups if g != first]
     if first not in groups:  # your own panels line stands in for the math page
         others = others[1:]
@@ -176,7 +177,7 @@ def build(cfg: Config) -> tuple[Analyzer, list]:
 
 
 def print_knobs(cfg: Config, which: str) -> int:
-    panels = [cls(cfg.names) for cls in BUILTIN + CERN + HOLE] + list(cfg.custom.values())
+    panels = [cls(cfg.names) for cls in BUILTIN + CERN + HOLE + DIST] + list(cfg.custom.values())
     if which != "all":
         panels = [p for p in panels if p.key == which]
         if not panels:
@@ -250,9 +251,9 @@ def print_formulas(panels, f: Features | None = None) -> None:
 
 
 def _status(src_name: str, f: Features, cfg: Config, note: str | None, paused: bool,
-            page: tuple[int, int] | None = None) -> str:
+            page: tuple[int, int] | None = None, theme: str | None = None) -> str:
     tempo = f"BPM≈{f.bpm:.0f}" + ("" if f.tempo_source == "auto" else f" ({f.tempo_source})")
-    parts = [f"input: {src_name}", tempo, f"gain {cfg.sensitivity:.2f}", f"theme {cfg.theme}"]
+    parts = [f"input: {src_name}", tempo, f"gain {cfg.sensitivity:.2f}", f"theme {theme or cfg.theme}"]
     if page and page[1] > 1:
         parts.append(f"page {page[0] + 1}/{page[1]}")
     if cfg.profile:
@@ -369,6 +370,7 @@ class App:
         self.last_save = 0.0
         self._setup(cfg)
         self.theme_i = THEME_ORDER.index(cfg.theme) if cfg.theme in THEME_ORDER else 0
+        self.theme_picked = bool(getattr(args, "theme", None))  # --theme or t: that theme on every page
         for item in getattr(args, "set", None) or []:
             self.set_slider(item)
         if tune:
@@ -468,11 +470,20 @@ class App:
         self.f = f
         return f
 
+    def page_theme(self) -> str:
+        """The theme this page shows: its own (the distributions page: dist) unless you picked one
+        with --theme or t, set a gradient, or turned page_themes off; otherwise the configured one."""
+        own = getattr(self.panels[0], "page_theme", None) if self.panels else None
+        if own and self.cfg.page_themes and not self.theme_picked and not self.cfg.gradient:
+            return own
+        return self.cfg.theme
+
     def draw(self, cols: int, rows: int, src_name: str, hints: bool = True) -> list[str]:
         tune = self.tune if self.focus is not None and not self.meters and not self.controls else None
+        self.rend.theme = theme = self.page_theme()
         return self.rend.render(self.panels, self.f, cols, rows, layout=self.cfg.layout, footer=self.footer,
                                 focus=self.focus, status=_status(src_name, self.f, self.cfg, self.note, self.paused,
-                                              (self.page, len(self.pages))),
+                                              (self.page, len(self.pages)), theme),
                                 hints=hints, meters=self.meters, bank=self.bank, tune=tune,
                                 controls=self.controls, usage=self.usage)
 
@@ -699,6 +710,7 @@ class App:
         elif k in ("t", "T"):
             self.theme_i = (self.theme_i + 1) % len(THEME_ORDER)
             self.cfg.theme = THEME_ORDER[self.theme_i]
+            self.theme_picked = True
             self.rend = Renderer(self.cfg.theme, None, self.cfg.color_mode)
         elif k in ("p", " "):
             self.paused = not self.paused
@@ -789,6 +801,10 @@ def main(argv=None) -> int:
         print("Black hole page (panels = hole):")
         for cls in HOLE:
             print(f"{cls.key:10s} {cls.title}  [{cls.verdict}]")
+        print()
+        print("Distributions page (panels = dist):")
+        for cls in DIST:
+            print(f"{cls.key:12s} {cls.title} · {cls.desc}  (e.g. {cls.example})")
         print()
         for k, p in cfg.custom.items():
             print(f"{k:10s} {p.title} (config)")

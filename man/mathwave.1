@@ -34,18 +34,21 @@ With \-\-demo, also send the track to your speakers.
 .TP
 .BI \-\-panels " LIST"
 Comma-separated panel keys, for example 808,reese,tan,spectrum. The group names math,
-cern and hole stand for every built-in math panel, the eleven CERN panels and the ten
-black hole panels. Replaces the pages
+cern, hole and dist stand for every built-in math panel, the eleven CERN panels, the ten
+black hole panels and the eight probability distributions. Replaces the pages
 setting with this list plus the other group.
 .TP
 .BI \-\-page " N"
-Start on page N. By default page 2 is the CERN page and page 3 the black hole page.
+Start on page N. By default page 2 is the CERN page, page 3 the black hole page and
+page 4 the distributions page.
 .TP
 .BI \-\-layout " auto|COLSxROWS"
 Grid layout.
 .TP
 .BI \-\-theme " NAME"
-phonk, ocean, ember, matrix, mono, wal, or chroma (colors follow the note being played).
+phonk, ocean, ember, matrix, mono, dist (the distributions poster, a color per panel; the
+distributions page shows it unless you pick a theme or set page_themes = off), wal, or
+chroma (colors follow the note being played).
 .TP
 .BI \-\-fps " N"
 Frames per second (default 60).
@@ -106,8 +109,8 @@ Config file. Default: $XDG_CONFIG_HOME/mathwave/config.
 Show that panel full screen with its formula, sound and drive (0 is panel 10). Press the same key again or g to return to the grid.
 .TP
 .B n, N
-Next or previous page. By default page 1 is the panels line, page 2 the CERN page and
-page 3 the black hole page.
+Next or previous page. By default page 1 is the panels line, page 2 the CERN page,
+page 3 the black hole page and page 4 the distributions page.
 .TP
 .B ". ,"
 Focus the next or previous panel, which reaches panel 11 and beyond.
@@ -263,8 +266,16 @@ tide 2r(r\u2\d \- 3a\u2\d)/(r\u2\d + a\u2\d)\u3\d squeezes inside r = \(sr3\(md 
 stays below 0.01 g, and the physics checks say so.
 .PP
 In [general],
-.B pages = math | cern | hole
+.B pages = math | cern | hole | dist
 sets the pages n flips through; separate pages with | and panels with commas.
+.SH THE DISTRIBUTIONS PAGE
+Page 4: eight probability distributions after the "Probability Distributions" poster by
+Data Science Foundry, laid out as its rows: name and formula with live values, the chart,
+then a description and an example. Continuous panels (normal, uniform, exponential,
+lognormal) shade the area left of their dot and print it as P(X\(<=x): area under the
+curve is probability. Discrete panels (bernoulli, binomial, poisson, geometric) draw bar
+height as probability on a fixed scale. Which sound moves which parameter is a design
+proposal; see mathwave \-\-list\-knobs and the README.
 .SH FREQUENCIES
 .TP
 .B [bands]

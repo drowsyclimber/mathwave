@@ -27,6 +27,9 @@ THEMES: dict[str, list[str]] = {
     "ember": ["#ff2e2e", "#ff6a2e", "#ff9f2e", "#ffd12e"],
     "matrix": ["#00ff6a", "#00d257", "#00a845"],
     "mono": ["#d8d8d8"],
+    # the distributions page's poster: one accent per panel (normal, uniform, exponential, log-normal,
+    # Bernoulli, binomial, Poisson, geometric); its title is golden-yellow, its text white
+    "dist": ["#ff6b4a", "#f5c518", "#a6e22e", "#2ec4b6", "#22b8f0", "#6f8cff", "#b48cff", "#ff6fb5"],
 }
 # "chroma" is computed per frame from the dominant note; "wal" reads a pywal palette.
 DYNAMIC_THEMES = ["chroma", "wal"]
@@ -239,6 +242,37 @@ def plot_vline(grid, x0, domain):
     c = int(round((x0 - domain[0]) / (domain[1] - domain[0]) * (w - 1)))
     if 0 <= c < w:
         grid[::2, c] = True
+
+
+def plot_fill(grid: np.ndarray, y: np.ndarray, yrange: tuple[float, float], base: float = 0.0) -> None:
+    """Shade between y and the baseline, stippled (every other dot) so the curve above stays readable.
+    NaN columns are left empty, so a partial area can be shaded."""
+    h, w = grid.shape
+    y = np.asarray(y, dtype=np.float64)[:w]
+    lo_y, hi_y = yrange
+    with np.errstate(invalid="ignore"):
+        top = (hi_y - y) / (hi_y - lo_y) * (h - 1)
+    b = (hi_y - base) / (hi_y - lo_y) * (h - 1)
+    ok = np.isfinite(top)
+    rows = np.arange(h)[:, None]
+    t = np.where(ok, np.nan_to_num(top), b)[None, :]
+    lo, hi = np.minimum(t, b), np.maximum(t, b)
+    cols = np.arange(len(y))[None, :]
+    mask = (rows >= np.ceil(lo)) & (rows <= np.floor(hi)) & ok[None, :] & (((rows + cols) % 2) == 0)
+    grid[:, : len(y)] |= mask
+
+
+def plot_dot(grid: np.ndarray, x0: float, y0: float, domain: tuple[float, float], yrange: tuple[float, float],
+             r: float = 1.6) -> None:
+    """A small filled disc (in dot units) at data point (x0, y0): the poster's highlight marker."""
+    h, w = grid.shape
+    if not (math.isfinite(x0) and math.isfinite(y0)):
+        return
+    c = (x0 - domain[0]) / (domain[1] - domain[0]) * (w - 1)
+    rr = (yrange[1] - y0) / (yrange[1] - yrange[0]) * (h - 1)
+    rows, cols = np.arange(h)[:, None], np.arange(w)[None, :]
+    # braille dots are about twice as tall as wide: widen the disc so it reads round
+    grid |= ((cols - c) / 1.4) ** 2 + (rows - rr) ** 2 <= r * r
 
 
 def plot_bars(grid, heights):
@@ -510,7 +544,128 @@ class Renderer:
             return chroma_palette(f.chroma_pc, tonal, n)
         return gradient(theme_colors(self.theme, self.custom_colors), n)
 
-    def draw_panel(self, scr: Screen, rect: Rect, panel: Panel, idx: int, rgb, footer: int, focus: bool, f: Features):
+    def panel_palette(self, panels: list[Panel], f: Features | None = None):
+        """The palette, except that panels with their own accent (the distributions page) keep it when their
+        page's theme is the one showing, so a panel has its color wherever it sits."""
+        pal = self.palette(len(panels), f)
+        if self.custom_colors:
+            return pal
+        own = [hex_rgb(p.accent) if getattr(p, "accent", None) and getattr(p, "page_theme", None) == self.theme
+               else c for p, c in zip(panels, pal)]
+        return own + pal[len(own):]  # palette() gives at least one color, even for no panels (the meter view)
+
+    def plot(self, scr: Screen, panel: Panel, pr: int, pc: int, plot_h: int, pw: int, rgb, focus: bool) -> None:
+        """Draw a panel's layers into the plot_h × pw cells at (pr, pc)."""
+        S = self.styles
+        main, aux, white = S.get(rgb), S.get(rgb, dim=True), S.get((255, 255, 255), bold=True)
+        gh, gw = plot_h * 4, pw * 2
+        x = np.linspace(panel.domain[0], panel.domain[1], gw)
+        full_main = np.zeros((gh, gw), dtype=bool)
+        full_aux = np.zeros((gh, gw), dtype=bool)
+        full_white = np.zeros((gh, gw), dtype=bool)
+        g_main, g_aux, g_white = full_main, full_aux, full_white
+        # Panels with a scene (the black hole page) draw it above their trace, in the same grid.
+        split = getattr(panel, "scene_split_focus" if focus else "scene_split", 0.0)
+        scene_rows = int(round(plot_h * split)) if split and plot_h >= 5 else 0
+        if scene_rows:
+            sm, sa = full_main[: scene_rows * 4], full_aux[: scene_rows * 4]
+            for kind, val, style in panel.scene(scene_rows * 4, gw):
+                plot_iso(sm if style == "main" else sa, val[0], val[1], connect=kind == "iso")
+            g_main, g_aux, g_white = full_main[scene_rows * 4 :], full_aux[scene_rows * 4 :], full_white[scene_rows * 4 :]
+        for layer in panel.layers(x):
+            kind, val, style = layer
+            g = g_white if style == "white" else g_main if style == "main" else g_aux
+            if kind == "curve":
+                plot_curve(g, val, panel.yrange)
+            elif kind == "fill":
+                plot_fill(g, val, panel.yrange)
+            elif kind == "dot":
+                plot_dot(g, val[0], val[1], panel.domain, panel.yrange)
+            elif kind == "hline":
+                plot_hline(g, val, panel.yrange)
+            elif kind == "vline":
+                plot_vline(g, val, panel.domain)
+            elif kind == "points":
+                plot_points(g, val, panel.yrange)
+            elif kind == "bars":
+                plot_bars(g, val)
+            elif kind == "iso":
+                plot_iso(g, val[0], val[1])
+            elif kind == "iso_points":
+                plot_iso(g, val[0], val[1], connect=False)
+        cm, ca, cw = braille_codes(full_main), braille_codes(full_aux), braille_codes(full_white)
+        both = cm | ca | cw
+        ch = np.where(both > 0, 0x2800 + both, 32).astype(np.uint32)
+        st = np.where(cw > 0, white, np.where(cm > 0, main, np.where(ca > 0, aux, 0))).astype(np.uint16)
+        scr.ch[pr : pr + plot_h, pc : pc + pw] = ch
+        scr.st[pr : pr + plot_h, pc : pc + pw] = st
+
+    def draw_row(self, scr: Screen, rect: Rect, panel: Panel, rgb, footer: int) -> None:
+        """A poster row: the name with its formula and live values on the left, the chart in the
+        middle, the description with its example on the right."""
+        S = self.styles
+        r0, c0, h, w = rect.r, rect.c, rect.h, rect.w
+        ih, inner = h - 2, w - 4
+        lw = min(50, max(30, int(inner * 0.30)))
+        rw = min(40, max(26, int(inner * 0.26)))
+        cw = inner - lw - rw - 4
+        accent, accent_b = S.get(rgb), S.get(rgb, bold=True)
+        white, white_b = S.get((235, 235, 235)), S.get((245, 245, 245), bold=True)
+        left = [(panel.name or panel.title, accent_b)]
+        if footer >= 1:
+            left += [(panel.formula, white), (panel.live(), accent)]
+        right = [(panel.desc, white_b), (f"e.g. {panel.example}", accent)] if getattr(panel, "desc", "") else []
+        for col, items, width in ((c0 + 2, left, lw), (c0 + 2 + lw + 2 + cw + 2, right, rw)):
+            items = items[:ih]
+            first = r0 + 1 + max(0, (ih - len(items)) // 2)
+            for i, (txt, sty) in enumerate(items):
+                scr.text(first + i, col, txt, sty, maxw=width)
+        self.plot(scr, panel, r0 + 1, c0 + 2 + lw + 2, ih, cw, rgb, False)
+
+    def draw_page(self, scr: Screen, panels: list[Panel], pal, top: int, cols: int, rows: int, footer: int,
+                  f: Features) -> bool:
+        """A page with a header and sections (the distributions page): its title line, then each section's
+        heading over its panels. Poster rows when every panel gets 5 rows and the terminal is 96 wide, a
+        compact grid otherwise. False when it does not fit, so the caller can say so."""
+        meta = panels[0].page
+        S = self.styles
+        r = top
+        title = meta["title"]
+        scr.text(r, 1, title, S.get(meta.get("title_rgb", (245, 197, 24)), bold=True), maxw=cols - 2)
+        c = 1 + len(title) + 2
+        if meta.get("subtitle") and c + 10 < cols:
+            c += scr.text(r, c, meta["subtitle"], S.get((235, 235, 235)), maxw=cols - c - 1) + 2
+        credit = meta.get("credit", "")
+        if credit and c + len(credit) + 1 < cols:
+            scr.text(r, cols - len(credit) - 1, credit, S.get((110, 110, 110)))
+        r += 1
+        order = list(dict.fromkeys(getattr(p, "family", "") for p in panels))
+        groups = [(sec, [i for i, p in enumerate(panels) if getattr(p, "family", "") == sec]) for sec in order]
+        avail = rows - r - len(groups)
+        heights, used = [], 0
+        for gi, (_, idx) in enumerate(groups):
+            hgt = avail - used if gi == len(groups) - 1 else avail * len(idx) // len(panels)
+            heights.append(hgt)
+            used += hgt
+        plans = []
+        for (sec, idx), hgt in zip(groups, heights):
+            poster = cols >= 96 and hgt // max(1, len(idx)) >= 5
+            rects = grid_layout(len(idx), cols, hgt, f"1x{len(idx)}" if poster else "auto", min_w=20, min_h=6)
+            if rects is None:
+                return False
+            plans.append((sec, idx, hgt, rects, poster))
+        for sec, idx, hgt, rects, poster in plans:
+            heading = meta.get("sections", {}).get(sec, sec.upper())
+            scr.text(r, 1, heading, S.get((200, 200, 200), bold=True), maxw=cols - 2)
+            r += 1
+            for i, rc in zip(idx, rects):
+                rc.r += r
+                self.draw_panel(scr, rc, panels[i], i, pal[i], footer, False, f, row=poster)
+            r += hgt
+        return True
+
+    def draw_panel(self, scr: Screen, rect: Rect, panel: Panel, idx: int, rgb, footer: int, focus: bool, f: Features,
+                   row: bool = False):
         S = self.styles
         border = S.get(rgb, dim=True)
         title = S.get(rgb, bold=True)
@@ -542,6 +697,9 @@ class Renderer:
             scr.text(r0, mc, "█" * filled, main)
             scr.text(r0, mc + filled, "░" * (meter_w - filled), aux)
             scr.text(r0, mc + meter_w, " ", border)
+        if row and getattr(panel, "row_layout", False) and not focus and w >= 96 and h >= 3:
+            self.draw_row(scr, rect, panel, rgb, footer)
+            return
 
         inner_w = w - 4
         lines: list[tuple[str, int]] = []
@@ -572,43 +730,8 @@ class Renderer:
             plot_h_used = plot_h
         else:
             plot_h_used = 0
-        gh, gw = plot_h * 4, pw * 2
-        x = np.linspace(panel.domain[0], panel.domain[1], gw)
-        full_main = np.zeros((gh, gw), dtype=bool)
-        full_aux = np.zeros((gh, gw), dtype=bool)
-        g_main, g_aux = full_main, full_aux
-        # Panels with a scene (the black hole page) draw it above their trace, in the same grid.
-        split = 0.0 if plot_h_used else getattr(panel, "scene_split_focus" if focus else "scene_split", 0.0)
-        scene_rows = int(round(plot_h * split)) if split and plot_h >= 5 else 0
-        if scene_rows:
-            sm, sa = full_main[: scene_rows * 4], full_aux[: scene_rows * 4]
-            for kind, val, style in panel.scene(scene_rows * 4, gw):
-                plot_iso(sm if style == "main" else sa, val[0], val[1], connect=kind == "iso")
-            g_main, g_aux = full_main[scene_rows * 4 :], full_aux[scene_rows * 4 :]
-        for layer in ([] if plot_h_used else panel.layers(x)):
-            kind, val, style = layer
-            g = g_main if style == "main" else g_aux
-            if kind == "curve":
-                plot_curve(g, val, panel.yrange)
-            elif kind == "hline":
-                plot_hline(g, val, panel.yrange)
-            elif kind == "vline":
-                plot_vline(g, val, panel.domain)
-            elif kind == "points":
-                plot_points(g, val, panel.yrange)
-            elif kind == "bars":
-                plot_bars(g, val)
-            elif kind == "iso":
-                plot_iso(g, val[0], val[1])
-            elif kind == "iso_points":
-                plot_iso(g, val[0], val[1], connect=False)
         if not plot_h_used:
-            cm, ca = braille_codes(full_main), braille_codes(full_aux)
-            both = cm | ca
-            ch = np.where(both > 0, 0x2800 + both, 32).astype(np.uint32)
-            st = np.where(cm > 0, main, np.where(ca > 0, aux, 0)).astype(np.uint16)
-            scr.ch[pr : pr + plot_h, pc : pc + pw] = ch
-            scr.st[pr : pr + plot_h, pc : pc + pw] = st
+            self.plot(scr, panel, pr, pc, plot_h, pw, rgb, focus)
 
         if lines:
             sep_r = pr + plot_h
@@ -700,7 +823,7 @@ class Renderer:
         self.hits = []
         scr = Screen(cols, rows)
         S = self.styles
-        pal = self.palette(len(panels), f)
+        pal = self.panel_palette(panels, f)
         top = 1 if rows > 10 else 0
         if top:
             left = f" mathwave · {status}"
@@ -725,6 +848,10 @@ class Renderer:
                     area = Rect(top, 0, rows - top - th, cols)
                 self.draw_tune(scr, side, tune, pal[focus])
             self.draw_panel(scr, area, panels[focus], focus, pal[focus], max(footer, 2), True, f)
+        elif (layout == "auto" and panels and getattr(panels[0], "page", None)
+              and all(getattr(p, "page", None) is panels[0].page for p in panels)
+              and self.draw_page(scr, panels, pal, top, cols, rows, footer, f)):
+            pass
         else:
             rects = grid_layout(len(panels), cols, rows - top, layout)
             if rects is None:

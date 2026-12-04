@@ -899,7 +899,7 @@ def make_panels(keys: list[str], custom: dict[str, ExprPanel] | None = None,
     for k in tune:
         if k not in known or k == "controls":
             raise SystemExit(f"mathwave: [tune.{k}] does not match any panel. Panels: "
-                             f"{', '.join(DEFAULT_ORDER + GROUPS['cern'] + GROUPS['hole'] + list(custom))}")
+                             f"{', '.join(DEFAULT_ORDER + GROUPS['cern'] + GROUPS['hole'] + GROUPS['dist'] + list(custom))}")
     out = []
     for k in expand(keys):
         if k in custom:
@@ -909,7 +909,7 @@ def make_panels(keys: list[str], custom: dict[str, ExprPanel] | None = None,
         else:
             raise SystemExit(f"mathwave: unknown panel '{k}'. Built-in panels: {', '.join(DEFAULT_ORDER + ['controls'])}; "
                              f"CERN page: {', '.join(GROUPS['cern'])}; black hole page: {', '.join(GROUPS['hole'])}; "
-                             f"groups: math, cern, hole")
+                             f"distributions page: {', '.join(GROUPS['dist'])}; groups: math, cern, hole, dist")
         try:
             p.configure(tune.get(k, {}), base)
         except (ValueError, SyntaxError) as exc:
@@ -931,10 +931,11 @@ GROUPS: dict[str, list[str]] = {"math": list(DEFAULT_ORDER)}
 
 from . import cern as _cern  # noqa: E402,F401  (registers the CERN page's panels)
 from . import blackhole as _blackhole  # noqa: E402,F401  (and the black hole page's)
+from . import dist as _dist  # noqa: E402,F401  (and the distributions page's)
 
 
 def expand(keys: list[str]) -> list[str]:
-    """Panel keys with group names (math, cern, hole) replaced by their panels."""
+    """Panel keys with group names (math, cern, hole, dist) replaced by their panels."""
     out: list[str] = []
     for k in keys:
         k = k.strip()
