@@ -7,7 +7,7 @@
 # from GitHub, and PKGBUILD-git builds the latest commit on main.
 pkgname=mathwave
 pkgver=0.9.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Cava-style terminal audio visualizer that drives a grid of math functions and prints their formulas"
 arch=('any')
 url="https://github.com/drowsyclimber/mathwave"
@@ -48,6 +48,10 @@ check() {
 package() {
   cd "$pkgname"
   python -m installer --destdir="$pkgdir" dist/*.whl
+  # The wheel keeps the checkout's file modes: a home with a default ACL (0660) would install
+  # files only root can read. Packaged files are world-readable whatever the checkout says.
+  find "$pkgdir/usr/lib" -type d -exec chmod 755 {} +
+  find "$pkgdir/usr/lib" -type f -exec chmod 644 {} +
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 man/mathwave.1 "$pkgdir/usr/share/man/man1/mathwave.1"
   install -Dm644 config/config "$pkgdir/usr/share/doc/$pkgname/config.example"
