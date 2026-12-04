@@ -7,18 +7,19 @@ framerate = 60
 # Gain applied after the automatic level normalization.
 sensitivity = 1.0
 # Panels in display order. Built-ins: 808, dive, reese, tan, fm, saw, sinc, logistic, spectrum
-# (or a group name: math, cern, hole, dist)
+# (or a group name: math, cern, hole, ml, dist)
 # Custom panels defined below can be listed here by their key, and `controls` adds a
 # panel with your [slider.*] values (see the end of this file).
 panels = 808, dive, reese, tan, fm, saw, sinc, logistic, spectrum, bell
-# Pages that n flips through, separated by |. The groups math, cern, hole and dist stand for
-# every built-in math panel, the eleven CERN panels (rf, bend, bunch, gamma, cold, ramp,
+# Pages that n flips through, separated by |. The groups math, cern, hole, ml and dist stand
+# for every built-in math panel, the eleven CERN panels (rf, bend, bunch, gamma, cold, ramp,
 # beams, squeeze, overlap, collide, higgs), the ten black hole panels (horizon, sos,
-# light, engines, noway, tides, headfeet, crush, spaghetti, singular) and the eight
-# distributions (normal, uniform, exponential, lognormal, bernoulli, binomial, poisson,
-# geometric).
-# Default: this panels line, then the CERN page, the black hole page and the distributions page.
-# pages = math | cern | hole | dist
+# light, engines, noway, tides, headfeet, crush, spaghetti, singular), the nine machine
+# learning algorithms (linreg, logreg, tree, forest, boost, knn, kmeans, neural, llm) and
+# the eight distributions (normal, uniform, exponential, lognormal, bernoulli, binomial,
+# poisson, geometric).
+# Default: this panels line, then the CERN, black hole, ML and distributions pages.
+# pages = math | cern | hole | ml | dist
 # auto, or COLSxROWS such as 3x3 or 4x2. rows lays the distributions page out as the
 # poster's rows (one full-width row per distribution); other pages treat it as auto.
 layout = auto
@@ -47,11 +48,12 @@ channels = 2
 fifo = /tmp/mpd.fifo
 
 [color]
-# phonk, ocean, ember, matrix, mono, dist (the distributions poster: a color per panel),
+# phonk, ocean, ember, matrix, mono, ml (the ML reel: orange-gold first), dist (the
+# distributions poster: a color per panel),
 # wal (reads ~/.cache/wal/colors.json), or chroma, which recolors everything by the note
 # that is playing (C red, round the wheel to B).
 theme = phonk
-# A page with a theme of its own (the distributions page: dist) shows it, unless you pick
+# A page with a theme of its own (ml, dist) shows it, unless you pick
 # a theme with --theme or t, or set a gradient. off: every page uses the theme above.
 # page_themes = on
 # Optional custom gradient, overrides the theme:
@@ -240,6 +242,52 @@ sound = A soft kick thump: the Gaussian is the smoothest pulse, with no sharp ed
 # [tune.bell]
 # drive = sub
 # curve = 2
+
+# ----------------------------------------------------------------- the ML page
+# Nine machine learning algorithms after the reel by @datasciencebrain, each a small change
+# to the one before. Which sound moves which part is a design proposal; defaults shown.
+# [tune.linreg]
+# drive = max(sub, kick)  # a kick refits the line and flashes the residuals
+# flash = 0.35
+# at = 2000             # the highlighted house, sq ft ($239k)
+#
+# [tune.logreg]
+# drive = bass          # steeper S, lower threshold
+# x0 = 1812
+# shift = 400
+#
+# [tune.tree]
+# drive = snare         # each hit: one question further down
+# beats = 2
+#
+# [tune.forest]
+# drive = mid           # the vote split wobbles
+# trees = 100
+# share = 0.63
+# sway = 0.2
+#
+# [tune.boost]
+# drive = kick          # each kick adds a tree
+# per_kick = 1
+#
+# [tune.knn]
+# drive = highmid       # moves the query point
+# k = 5
+# speed = 1.2
+#
+# [tune.kmeans]
+# drive = lowmid        # how fast the centres settle; a kick re-seeds them
+# k = 3
+# speed = 3
+#
+# [tune.neural]
+# drive = max(presence, air)  # brightness picks the flower
+# glow = 0.15
+#
+# [tune.llm]
+# drive = rms           # loudness is the temperature
+# heat = 0.8
+# tilt = 1.5            # brightness tips coffee toward tea
 
 # ----------------------------------------------------------------- the distributions page
 # Eight distributions after the "Probability Distributions" poster (@DataScienceFoundry).

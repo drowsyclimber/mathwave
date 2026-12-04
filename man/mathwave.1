@@ -34,21 +34,23 @@ With \-\-demo, also send the track to your speakers.
 .TP
 .BI \-\-panels " LIST"
 Comma-separated panel keys, for example 808,reese,tan,spectrum. The group names math,
-cern, hole and dist stand for every built-in math panel, the eleven CERN panels, the ten
-black hole panels and the eight probability distributions. Replaces the pages
+cern, hole, ml and dist stand for every built-in math panel, the eleven CERN panels, the
+ten black hole panels, the nine machine learning algorithms and the eight probability
+distributions. Replaces the pages
 setting with this list plus the other group.
 .TP
 .BI \-\-page " N"
-Start on page N. By default page 2 is the CERN page, page 3 the black hole page and
-page 4 the distributions page.
+Start on page N. By default page 2 is the CERN page, page 3 the black hole page, page 4
+the ML page and page 5 the distributions page.
 .TP
 .BI \-\-layout " auto|COLSxROWS|rows"
 Grid layout. rows lays the distributions page out as the poster's rows, one per
 distribution; other pages treat it as auto.
 .TP
 .BI \-\-theme " NAME"
-phonk, ocean, ember, matrix, mono, dist (the distributions poster, a color per panel; the
-distributions page shows it unless you pick a theme or set page_themes = off), wal, or
+phonk, ocean, ember, matrix, mono, ml (the ML reel, orange-gold first), dist (the
+distributions poster, a color per panel; the ML and distributions pages show their own
+theme unless you pick one or set page_themes = off), wal, or
 chroma (colors follow the note being played).
 .TP
 .BI \-\-fps " N"
@@ -111,7 +113,7 @@ Show that panel full screen with its formula, sound and drive (0 is panel 10). P
 .TP
 .B n, N
 Next or previous page. By default page 1 is the panels line, page 2 the CERN page,
-page 3 the black hole page and page 4 the distributions page.
+page 3 the black hole page, page 4 the ML page and page 5 the distributions page.
 .TP
 .B ". ,"
 Focus the next or previous panel, which reaches panel 11 and beyond.
@@ -267,12 +269,18 @@ tide 2r(r\u2\d \- 3a\u2\d)/(r\u2\d + a\u2\d)\u3\d squeezes inside r = \(sr3\(md 
 stays below 0.01 g, and the physics checks say so.
 .PP
 In [general],
-.B pages = math | cern | hole | dist
+.B pages = math | cern | hole | ml | dist
 sets the pages n flips through; separate pages with | and panels with commas.
+.SH THE ML PAGE
+Page 4: nine machine learning algorithms after the reel by datasciencebrain, each a small
+change to the one before: linreg, logreg, tree, forest, boost, knn, kmeans, neural and llm,
+on house sales, Titanic passengers, iris flowers and GPT-2. The neural panel is a real
+network trained on the flowers. Full screen, the llm panel shows the reel's ending: inside,
+the same line, bent, bend(x) = x\(muS(x).
 .SH THE DISTRIBUTIONS PAGE
-Page 4: eight probability distributions after the "Probability Distributions" poster by
-Data Science Foundry, laid out as its rows: name and formula with live values, the chart,
-then a description and an example. Continuous panels (normal, uniform, exponential,
+Page 5: eight probability distributions after the "Probability Distributions" poster by
+Data Science Foundry, in a grid under its title (layout = rows lays them out as the
+poster's rows): each with its chart, formula and live values, a description and an example. Continuous panels (normal, uniform, exponential,
 lognormal) shade the area left of their dot and print it as P(X\(<=x): area under the
 curve is probability. Discrete panels (bernoulli, binomial, poisson, geometric) draw bar
 height as probability on a fixed scale. Which sound moves which parameter is a design

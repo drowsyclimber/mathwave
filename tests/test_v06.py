@@ -222,7 +222,7 @@ def test_scene_badge_and_truth_on_screen(tmp_path):
     run(app, 20)
     lines = plain(app.draw(168, 50, "demo"))
     text = "\n".join(lines)
-    assert "page 3/4" in text and "PHYSICS" in text and "METAPHOR" in text and "MIXED" in text
+    assert "page 3/5" in text and "PHYSICS" in text and "METAPHOR" in text and "MIXED" in text
     top = "\n".join(lines[:12])
     assert any(ch in top for ch in "⣿⠿⡇⢸")  # the disk is drawn above the traces
     app.key("0", 0)

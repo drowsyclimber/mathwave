@@ -12,6 +12,10 @@ Press `n` for a second page, [the CERN page](#the-cern-page): eleven panels that
 
 Press `n` again for [the black hole page](#the-black-hole-page): your last 66.5 seconds inside Sagittarius A*, with a lensed black hole drawn over every formula and each panel labeled PHYSICS, MIXED or METAPHOR. A `spin` knob turns it into a [spinning Kerr hole](#spin).
 
+Press `n` again for [the ML page](#the-ml-page): nine machine learning algorithms, each one a small change to the one before, from a straight line through house prices to an LLM picking the next word.
+
+[![mathwave ML page](docs/mathwave-ml.png)](#the-ml-page)
+
 Press `n` once more for [the distributions page](#the-distributions-page): eight probability distributions, one example each, after a poster reel, with the area under each curve and the height of each bar as the probability.
 
 [![mathwave distributions page](docs/mathwave-dist.png)](#the-distributions-page)
@@ -115,9 +119,31 @@ The spin of Sagittarius A* is not pinned down yet, so the default stays at 0. To
 spin = 0.9
 ```
 
+## The ML page
+
+The fourth page, after the reel by datasciencebrain (Deepak Jose, [@datasciencebrain](https://www.instagram.com/reel/Df1-fY6vH09/)): nine machine learning algorithms, each one a small change to the one before, on the reel's examples: house sales, Titanic passengers, iris flowers and GPT-2. Black, white and orange-gold first, with red for errors, green for yes and survived, and the reel's cluster colors only in the KNN, k-means, neural and LLM panels.
+
+| # | Key | Stage | Formula | Driven by | What moves |
+|---|-----|-------|---------|-----------|------------|
+| 1 | `linreg` | linear regression: closest straight line | `y = w·x + b` | sub and kick | every kick refits the line through the houses (a fresh resample) and flashes the red residuals; the crosshairs read $239k at 2,000 sq ft |
+| 2 | `logreg` | logistic regression: bend it into an S for yes or no | `p = σ(w·x + b)` | bass | the S steepens and its threshold drops: 68% yes at 2,000 sq ft at rest, near certain on heavy bass |
+| 3 | `tree` | decision tree: ask yes-or-no questions | `G = 1 − Σₖ pₖ²` | snare | woman, 45, 2nd class: each snare lights the next question on her path to "survived", with each leaf's survivors as green dots and its Gini |
+| 4 | `forest` | random forest: a hundred trees vote | `ŷ = mode(h₁(x), …, h₁₀₀(x))` | mids | the share of trees voting survived wobbles round 63%; the strip shows the majority |
+| 5 | `boost` | gradient boosting: small trees fix the mistakes still left | `Fₘ(x) = Fₘ₋₁(x) + η·hₘ(x)` | kick | 1, 3, 20 and 100 trees: 239, 135, 110 and 87 wrong of 623; each kick adds a tree |
+| 6 | `knn` | k nearest neighbours: the five closest points vote | `ŷ = mode{yᵢ : i ∈ N₅(x)}` | high mids | the query point drifts between the teal and orange groups; its five nearest re-vote |
+| 7 | `kmeans` | k-means: three centres find the groups, no answers given | `μⱼ = (1/\|Cⱼ\|)·Σ xᵢ` | low mids | the centres walk to the middle of their groups and settle; a kick throws them somewhere new |
+| 8 | `neural` | neural network: S-curves stacked in layers | `a = σ(W·x + b)` | presence and air | a real 2-5-5-5-3 network, trained on the flowers: brightness picks the petal, and the paths carrying the answer light up |
+| 9 | `llm` | LLM: make it huge, train it on text | `P(next word) = softmax(W·h)` | loudness, with brightness | "I would like a cup of ___": coffee 43%, tea 32%, water 11% at rest; loudness is the temperature, brightness tips it toward tea |
+
+The reel ends inside the LLM: it is mostly that same line and bend. Press `9` on the ML page for it, a magnifying glass over the network with the straight line and its bend inside, `bend(x) = x·S(x)`.
+
+![mathwave LLM, the same line, bent](docs/mathwave-llm.png)
+
+The "driven by" column is a design proposal, not something in the reel. The datasets are generated (seeded, the same every run) to match the reel's numbers. The ML panel keys are `logreg`, not `logistic`, because `logistic` is already the math page's logistic map. The page has its own `ml` theme, which shows unless you pick a theme (as for the distributions page).
+
 ## The distributions page
 
-The fourth page, after the "Probability Distributions" poster reel by Data Science Foundry ([@datasciencefoundry](https://www.instagram.com/reel/DfpAdGfhUio/), set to SEVER, "Legacy"). The reel is one still poster for the whole track, so the page is one still layout too: all eight distributions play at once and the music moves their parameters. Nothing is revealed in sequence.
+The fifth page, after the "Probability Distributions" poster reel by Data Science Foundry ([@datasciencefoundry](https://www.instagram.com/reel/DfpAdGfhUio/), set to SEVER, "Legacy"). The reel is one still poster for the whole track, so the page is one still layout too: all eight distributions play at once and the music moves their parameters. Nothing is revealed in sequence.
 
 The page is a grid like the others, under the poster's title and its two headings: the four continuous distributions across the top, the four discrete ones below. Each panel has its chart, its formula with live values, what it describes and an example, in its own color. A dot marks each chart, in the panel's color on the curves and white on the bars, and the music moves it.
 
@@ -143,16 +169,16 @@ The page brings its own `dist` theme: black, a golden-yellow title, white text a
 
 ## Pages
 
-Pages are configurable. By default page 1 is your `panels` line, then the CERN page, the black hole page and the distributions page (or the math page, if your `panels` line is one of the groups). To set your own:
+Pages are configurable. By default page 1 is your `panels` line, then the CERN page, the black hole page, the ML page and the distributions page (or the math page, if your `panels` line is one of the groups). To set your own:
 
 ```ini
 [general]
-pages = math | cern | hole | dist
+pages = math | cern | hole | ml | dist
 # or mix them: two groups and some single panels
 # pages = 808, sinc, bell | rf, bend, gamma, ramp | collide, higgs
 ```
 
-`math`, `cern`, `hole` and `dist` work as group names anywhere a panel list is expected, so `mathwave --panels hole` shows only the black hole page and `mathwave --panels dist` only the distributions.
+`math`, `cern`, `hole`, `ml` and `dist` work as group names anywhere a panel list is expected, so `mathwave --panels hole` shows only the black hole page and `mathwave --panels ml` only the ML page.
 
 ## Install
 
@@ -177,8 +203,9 @@ mathwave --panels 808,dive,reese,tan --layout 2x2
 mathwave --focus 3            # start with the Reese panel full screen
 mathwave --page 2             # start on the CERN page
 mathwave --page 3             # start on the black hole page
-mathwave --page 4             # start on the distributions page
-mathwave --panels dist        # only the distributions page
+mathwave --page 4             # start on the ML page
+mathwave --page 5             # start on the distributions page
+mathwave --panels ml          # only the ML page
 mathwave --panels cern        # only the CERN page
 mathwave --formulas           # print every formula, its drive and what it sounds like
 mathwave --list-features      # every band and feature you can drive a panel with
@@ -215,7 +242,7 @@ Keys (also `mathwave --keys`):
 | Esc | close tune mode, controls or meters; quit from the grid |
 | `q` | quit |
 
-Themes: `phonk`, `ocean`, `ember`, `matrix`, `mono`, `dist` (the distributions poster, a color per panel), `wal`, which reads `~/.cache/wal/colors.json` so it follows a pywal-based Hyprland rice, and `chroma`, which recolors everything by the note that is playing (C is red, and the hue goes round the color wheel to B).
+Themes: `phonk`, `ocean`, `ember`, `matrix`, `mono`, `ml` (the ML reel, orange-gold first), `dist` (the distributions poster, a color per panel), `wal`, which reads `~/.cache/wal/colors.json` so it follows a pywal-based Hyprland rice, and `chroma`, which recolors everything by the note that is playing (C is red, and the hue goes round the color wheel to B).
 
 ## Config
 

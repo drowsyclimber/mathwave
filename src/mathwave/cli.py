@@ -22,6 +22,7 @@ from .dsp import BANDS, FEATURE_INFO, Analyzer, Features
 from .blackhole import HOLE
 from .cern import CERN
 from .dist import DIST
+from .ml import ML
 from .panels import BUILTIN, COMMON_KEYS, DEFAULT_ORDER, GROUPS, Controls, expand, inline_bands, make_panels
 from .render import DYNAMIC_THEMES, THEMES, Renderer, drive_label
 
@@ -29,7 +30,7 @@ THEME_ORDER = list(THEMES) + DYNAMIC_THEMES
 KEY_HELP = [
     ("1-9, 0", "show that panel full screen (0 is panel 10); the same key again or g returns"),
     (". ,", "focus the next or previous panel (reaches panel 11 and beyond)"),
-    ("n, N", "next or previous page: the math panels, the CERN page, the black hole page and the distributions page"),
+    ("n, N", "next or previous page: the math panels, the CERN page, the black hole page, the ML page and the distributions page"),
     ("k", "tune mode: the focused panel's settings as sliders (opens panel 1 from the grid)"),
     ("c", "full-screen controls: your [slider.*] values"),
     ("↑ ↓, Tab", "pick a slider (in tune mode, the controls view or a controls panel)"),
@@ -71,7 +72,7 @@ def parse_args(argv=None):
     ap.add_argument("--fft-size", type=int, help="FFT size: 1024, 2048 (default), 4096, 8192 or 16384")
     ap.add_argument("--bpm", help="fixed tempo, or auto to detect it from kicks")
     ap.add_argument("--focus", type=int, help="start with panel N full screen")
-    ap.add_argument("--page", type=int, help="start on page N (n flips pages; by default 2 is CERN, 3 the black hole, 4 the distributions)")
+    ap.add_argument("--page", type=int, help="start on page N (n flips pages; by default 2 is CERN, 3 the black hole, 4 ML, 5 the distributions)")
     ap.add_argument("--meters", action="store_true", help="start in the live meter view")
     ap.add_argument("--controls", action="store_true", help="start in the full-screen controls view")
     ap.add_argument("--tune", action="store_true", help="start in tune mode (on --focus N, or panel 1)")
@@ -145,11 +146,11 @@ def build_panels(cfg: Config):
 
 def page_list(cfg: Config) -> list[list[str]]:
     """The pages n flips through: [general] pages, or the panels line followed by the
-    other built-in pages (math, cern, hole, dist)."""
+    other built-in pages (math, cern, hole, ml, dist)."""
     if cfg.pages:
         return cfg.pages
     first = expand(cfg.panels)
-    groups = [GROUPS[g] for g in ("math", "cern", "hole", "dist")]
+    groups = [GROUPS[g] for g in ("math", "cern", "hole", "ml", "dist")]
     others = [g for g in groups if g != first]
     if first not in groups:  # your own panels line stands in for the math page
         others = others[1:]
@@ -177,7 +178,7 @@ def build(cfg: Config) -> tuple[Analyzer, list]:
 
 
 def print_knobs(cfg: Config, which: str) -> int:
-    panels = [cls(cfg.names) for cls in BUILTIN + CERN + HOLE + DIST] + list(cfg.custom.values())
+    panels = [cls(cfg.names) for cls in BUILTIN + CERN + HOLE + ML + DIST] + list(cfg.custom.values())
     if which != "all":
         panels = [p for p in panels if p.key == which]
         if not panels:
@@ -801,6 +802,10 @@ def main(argv=None) -> int:
         print("Black hole page (panels = hole):")
         for cls in HOLE:
             print(f"{cls.key:10s} {cls.title}  [{cls.verdict}]")
+        print()
+        print("ML page (panels = ml):")
+        for cls in ML:
+            print(f"{cls.key:12s} {cls.title} · {cls.identity}")
         print()
         print("Distributions page (panels = dist):")
         for cls in DIST:

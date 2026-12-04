@@ -30,6 +30,8 @@ THEMES: dict[str, list[str]] = {
     # the distributions page's poster: one accent per panel (normal, uniform, exponential, log-normal,
     # Bernoulli, binomial, Poisson, geometric); its title is golden-yellow, its text white
     "dist": ["#ff6b4a", "#f5c518", "#a6e22e", "#2ec4b6", "#22b8f0", "#6f8cff", "#b48cff", "#ff6fb5"],
+    # the ML page's reel: orange-gold first, then its other colors (each ML panel draws in orange-gold)
+    "ml": ["#ffffff", "#ffb23f", "#ff6b4a", "#ff4646", "#41f0a0", "#22d3c5", "#ff3fa4", "#ffe14d", "#8a3ffc"],
 }
 # "chroma" is computed per frame from the dominant note; "wal" reads a pywal palette.
 DYNAMIC_THEMES = ["chroma", "wal"]
@@ -263,7 +265,7 @@ def plot_fill(grid: np.ndarray, y: np.ndarray, yrange: tuple[float, float], base
 
 
 def plot_dot(grid: np.ndarray, x0: float, y0: float, domain: tuple[float, float], yrange: tuple[float, float],
-             r: float = 1.6) -> None:
+             r: float = 1.6) -> None:  # noqa: D401  (r: radius in dots; a layer may pass it as (x, y, r))
     """A small filled disc (in dot units) at data point (x0, y0): the poster's highlight marker."""
     h, w = grid.shape
     if not (math.isfinite(x0) and math.isfinite(y0)):
@@ -273,6 +275,59 @@ def plot_dot(grid: np.ndarray, x0: float, y0: float, domain: tuple[float, float]
     rows, cols = np.arange(h)[:, None], np.arange(w)[None, :]
     # braille dots are about twice as tall as wide: widen the disc so it reads round
     grid |= ((cols - c) / 1.4) ** 2 + (rows - rr) ** 2 <= r * r
+
+
+# Named colors a layer may use besides the panel's own (main / aux) and white.
+NAMED_RGB = {
+    "red": (255, 70, 70), "green": (65, 240, 160), "teal": (34, 211, 197), "orange": (255, 107, 74),
+    "brown": (190, 120, 60), "pink": (255, 63, 164), "yellow": (255, 225, 77), "purple": (170, 110, 255),
+    "blue": (90, 140, 255), "grey": (140, 140, 140), "gold": (255, 178, 63), "darkgreen": (40, 140, 80),
+}
+STYLE_RANK = {"aux": 0, "main": 2, "white": 3}  # named colors rank 1
+
+
+def _data_to_dots(grid, xs, ys, domain, yrange):
+    """Data coordinates to dot coordinates (column, row) in a grid."""
+    h, w = grid.shape
+    xs, ys = np.asarray(xs, dtype=np.float64), np.asarray(ys, dtype=np.float64)
+    c = (xs - domain[0]) / (domain[1] - domain[0]) * (w - 1)
+    r = (yrange[1] - ys) / (yrange[1] - yrange[0]) * (h - 1)
+    return c, r
+
+
+def _iso_to_dots(grid, xs, ys):
+    """The renderer's square -1..1 coordinates (see plot_iso) to dot coordinates."""
+    h, w = grid.shape
+    rad = max(1.0, min(w, h) / 2.0 - 1.0)
+    return (w - 1) / 2.0 + np.asarray(xs, dtype=np.float64) * rad, (h - 1) / 2.0 - np.asarray(ys, dtype=np.float64) * rad
+
+
+def plot_scatter(grid: np.ndarray, c: np.ndarray, r: np.ndarray) -> None:
+    """Points as 2 × 2 dot blocks, so a scatter reads as dots rather than specks."""
+    h, w = grid.shape
+    ok = np.isfinite(c) & np.isfinite(r)
+    c, r = np.round(c[ok]).astype(np.int64), np.round(r[ok]).astype(np.int64)
+    for dr in (0, 1):
+        for dc in (0, 1):
+            rr, cc = r + dr, c + dc
+            inside = (rr >= 0) & (rr < h) & (cc >= 0) & (cc < w)
+            grid[rr[inside], cc[inside]] = True
+
+
+def plot_segments(grid: np.ndarray, c0, r0, c1, r1) -> None:
+    """Straight segments between dot coordinates (arrays of equal length)."""
+    h, w = grid.shape
+    c0, r0, c1, r1 = (np.atleast_1d(np.asarray(v, dtype=np.float64)) for v in (c0, r0, c1, r1))
+    ok = np.isfinite(c0) & np.isfinite(r0) & np.isfinite(c1) & np.isfinite(r1)
+    c0, r0, c1, r1 = c0[ok], r0[ok], c1[ok], r1[ok]
+    if not len(c0):
+        return
+    n = int(min(600, math.ceil(float(np.max(np.maximum(np.abs(c1 - c0), np.abs(r1 - r0)))))) + 1)
+    t = np.linspace(0.0, 1.0, max(2, n))
+    cc = np.round((c0[:, None] + (c1 - c0)[:, None] * t).ravel()).astype(np.int64)
+    rr = np.round((r0[:, None] + (r1 - r0)[:, None] * t).ravel()).astype(np.int64)
+    inside = (rr >= 0) & (rr < h) & (cc >= 0) & (cc < w)
+    grid[rr[inside], cc[inside]] = True
 
 
 def plot_bars(grid, heights):
@@ -554,51 +609,120 @@ class Renderer:
                else c for p, c in zip(panels, pal)]
         return own + pal[len(own):]  # palette() gives at least one color, even for no panels (the meter view)
 
-    def plot(self, scr: Screen, panel: Panel, pr: int, pc: int, plot_h: int, pw: int, rgb, focus: bool) -> None:
-        """Draw a panel's layers into the plot_h × pw cells at (pr, pc)."""
+    def style_id(self, style, rgb) -> int:
+        """A layer's style: main / aux (the panel's color, full or dim), white, a named color
+        (NAMED_RGB, "dim:<name>" for its dim shade) or an (r, g, b) tuple."""
         S = self.styles
-        main, aux, white = S.get(rgb), S.get(rgb, dim=True), S.get((255, 255, 255), bold=True)
+        if style == "main":
+            return S.get(rgb)
+        if style == "aux":
+            return S.get(rgb, dim=True)
+        if style == "white":
+            return S.get((255, 255, 255), bold=True)
+        if isinstance(style, tuple):
+            return S.get(style)
+        dim = style.startswith("dim:")
+        return S.get(NAMED_RGB.get(style[4:] if dim else style, (200, 200, 200)), dim=dim)
+
+    def plot(self, scr: Screen, panel: Panel, pr: int, pc: int, plot_h: int, pw: int, rgb, focus: bool) -> None:
+        """Draw a panel's layers into the plot_h × pw cells at (pr, pc). Where styles share a cell, white
+        wins over main, main over named colors (the later layer first), and those over aux."""
         gh, gw = plot_h * 4, pw * 2
         x = np.linspace(panel.domain[0], panel.domain[1], gw)
-        full_main = np.zeros((gh, gw), dtype=bool)
-        full_aux = np.zeros((gh, gw), dtype=bool)
-        full_white = np.zeros((gh, gw), dtype=bool)
-        g_main, g_aux, g_white = full_main, full_aux, full_white
+        grids: dict = {}
+        rank: dict = {}
+
+        def grid(style, i: int) -> np.ndarray:
+            if style not in grids:
+                grids[style] = np.zeros((gh, gw), dtype=bool)
+            rank[style] = (STYLE_RANK.get(style, 1) if isinstance(style, str) else 1, i)
+            return grids[style]
+
         # Panels with a scene (the black hole page) draw it above their trace, in the same grid.
         split = getattr(panel, "scene_split_focus" if focus else "scene_split", 0.0)
         scene_rows = int(round(plot_h * split)) if split and plot_h >= 5 else 0
+        off = scene_rows * 4
         if scene_rows:
-            sm, sa = full_main[: scene_rows * 4], full_aux[: scene_rows * 4]
-            for kind, val, style in panel.scene(scene_rows * 4, gw):
-                plot_iso(sm if style == "main" else sa, val[0], val[1], connect=kind == "iso")
-            g_main, g_aux, g_white = full_main[scene_rows * 4 :], full_aux[scene_rows * 4 :], full_white[scene_rows * 4 :]
-        for layer in panel.layers(x):
-            kind, val, style = layer
-            g = g_white if style == "white" else g_main if style == "main" else g_aux
+            for kind, val, style in panel.scene(off, gw):
+                plot_iso(grid(style, -1)[:off], val[0], val[1], connect=kind == "iso")
+        layers = panel.focus_layers(x) if focus and hasattr(panel, "focus_layers") else panel.layers(x)
+        texts = []
+        dom, yr = panel.domain, panel.yrange
+        for i, (kind, val, style) in enumerate(layers):
+            if kind in ("text", "iso_text"):
+                texts.append((kind, val, style))
+                continue
+            g = grid(style, i)[off:]
             if kind == "curve":
-                plot_curve(g, val, panel.yrange)
+                plot_curve(g, val, yr)
             elif kind == "fill":
-                plot_fill(g, val, panel.yrange)
+                plot_fill(g, val, yr)
             elif kind == "dot":
-                plot_dot(g, val[0], val[1], panel.domain, panel.yrange)
+                plot_dot(g, val[0], val[1], dom, yr, *val[2:3])
             elif kind == "hline":
-                plot_hline(g, val, panel.yrange)
+                plot_hline(g, val, yr)
             elif kind == "vline":
-                plot_vline(g, val, panel.domain)
+                plot_vline(g, val, dom)
             elif kind == "points":
-                plot_points(g, val, panel.yrange)
+                plot_points(g, val, yr)
             elif kind == "bars":
                 plot_bars(g, val)
             elif kind == "iso":
                 plot_iso(g, val[0], val[1])
             elif kind == "iso_points":
                 plot_iso(g, val[0], val[1], connect=False)
-        cm, ca, cw = braille_codes(full_main), braille_codes(full_aux), braille_codes(full_white)
-        both = cm | ca | cw
-        ch = np.where(both > 0, 0x2800 + both, 32).astype(np.uint32)
-        st = np.where(cw > 0, white, np.where(cm > 0, main, np.where(ca > 0, aux, 0))).astype(np.uint16)
+            elif kind == "scatter":
+                plot_scatter(g, *_data_to_dots(g, val[0], val[1], dom, yr))
+            elif kind == "pixels":  # single dots: a dense grid of tiny nodes
+                c, r = _data_to_dots(g, val[0], val[1], dom, yr)
+                ok = np.isfinite(c) & np.isfinite(r)
+                c, r = np.round(c[ok]).astype(np.int64), np.round(r[ok]).astype(np.int64)
+                inside = (r >= 0) & (r < g.shape[0]) & (c >= 0) & (c < g.shape[1])
+                g[r[inside], c[inside]] = True
+            elif kind == "iso_scatter":
+                plot_scatter(g, *_iso_to_dots(g, val[0], val[1]))
+            elif kind == "segs":
+                x0, y0, x1, y1 = val
+                a, b = _data_to_dots(g, x0, y0, dom, yr)
+                c, d = _data_to_dots(g, x1, y1, dom, yr)
+                plot_segments(g, a, b, c, d)
+            elif kind == "iso_segs":
+                x0, y0, x1, y1 = val
+                a, b = _iso_to_dots(g, x0, y0)
+                c, d = _iso_to_dots(g, x1, y1)
+                plot_segments(g, a, b, c, d)
+        S = self.styles
+        if grids:
+            codes = {k: braille_codes(g) for k, g in grids.items()}
+            both = np.zeros_like(next(iter(codes.values())))
+            for c in codes.values():
+                both |= c
+            st = np.zeros(both.shape, dtype=np.uint16)
+            for k in sorted(grids, key=lambda k: rank[k]):
+                st = np.where(codes[k] > 0, self.style_id(k, rgb), st).astype(np.uint16)
+            ch = np.where(both > 0, 0x2800 + both, 32).astype(np.uint32)
+        else:
+            ch = np.full((plot_h, pw), 32, dtype=np.uint32)
+            st = np.zeros((plot_h, pw), dtype=np.uint16)
         scr.ch[pr : pr + plot_h, pc : pc + pw] = ch
         scr.st[pr : pr + plot_h, pc : pc + pw] = st
+        # text in the chart, at data (text) or square (iso_text) coordinates: (x, y, "label"[, "l"|"c"|"r"])
+        sub_h = gh - off
+        for kind, val, style in texts:
+            xv, yv, label = val[0], val[1], str(val[2])
+            align = val[3] if len(val) > 3 else "l"
+            probe = np.zeros((sub_h, gw), dtype=bool)
+            dx, dy = (_iso_to_dots(probe, np.array([xv]), np.array([yv])) if kind == "iso_text"
+                      else _data_to_dots(probe, np.array([xv]), np.array([yv]), dom, yr))
+            if not (np.isfinite(dx[0]) and np.isfinite(dy[0])):
+                continue
+            r = pr + scene_rows + int(dy[0] // 4)
+            c = pc + int(dx[0] // 2) - (len(label) // 2 if align == "c" else len(label) - 1 if align == "r" else 0)
+            if r < pr or r >= pr + plot_h:
+                continue
+            if c < pc:
+                label, c = label[pc - c:], pc
+            scr.text(r, c, label, self.style_id(style, rgb), maxw=pc + pw - c)
 
     def draw_row(self, scr: Screen, rect: Rect, panel: Panel, rgb, footer: int) -> None:
         """A poster row: the name with its formula and live values on the left, the chart in the
@@ -642,7 +766,9 @@ class Renderer:
         r += 1
         order = list(dict.fromkeys(getattr(p, "family", "") for p in panels))
         groups = [(sec, [i for i, p in enumerate(panels) if getattr(p, "family", "") == sec]) for sec in order]
-        avail = rows - r - len(groups)
+        headings = {sec: meta.get("sections", {}).get(sec, sec.upper()) for sec in order}  # "" draws no row
+        footer_line = meta.get("footer", "") if rows - r >= 12 else ""
+        avail = rows - r - sum(1 for sec in order if headings[sec]) - (1 if footer_line else 0)
         heights, used = [], 0
         for gi, (_, idx) in enumerate(groups):
             hgt = avail - used if gi == len(groups) - 1 else avail * len(idx) // len(panels)
@@ -655,10 +781,13 @@ class Renderer:
             if rects is None:
                 return False
             plans.append((sec, idx, hgt, rects, poster))
+        if footer_line:  # e.g. the ML page's chapter strip, along the bottom
+            scr.text(rows - 1, max(0, (cols - len(footer_line)) // 2), footer_line,
+                     S.get(meta.get("title_rgb", (245, 197, 24))), maxw=cols)
         for sec, idx, hgt, rects, poster in plans:
-            heading = meta.get("sections", {}).get(sec, sec.upper())
-            scr.text(r, 1, heading, S.get((200, 200, 200), bold=True), maxw=cols - 2)
-            r += 1
+            if headings[sec]:
+                scr.text(r, 1, headings[sec], S.get((200, 200, 200), bold=True), maxw=cols - 2)
+                r += 1
             for i, rc in zip(idx, rects):
                 rc.r += r
                 self.draw_panel(scr, rc, panels[i], i, pal[i], footer, False, f, row=poster)

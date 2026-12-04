@@ -46,7 +46,7 @@ def test_page_registers_in_order():
 
 def test_default_pages_end_with_dist():
     pages = page_list(load(SHIPPED))
-    assert len(pages) == 4 and pages[-1] == GROUPS["dist"]
+    assert len(pages) == 5 and pages[-1] == GROUPS["dist"]  # math, cern, hole, ml, dist
 
 
 def test_pages_line_accepts_dist(tmp_path):
@@ -147,13 +147,13 @@ def test_tune_section_and_knobs(key):
 
 def test_page_on_screen_reads_as_the_poster(tmp_path):
     app, _ = make_app(tmp_path)
-    for _ in range(3):
+    for _ in range(4):
         app.key("n", 0)
-    assert app.page == 3 and [p.key for p in app.panels] == KEYS
+    assert app.page == 4 and [p.key for p in app.panels] == KEYS
     run(app, 30)
     lines = plain(app.draw(168, 50, "demo"))
     text = "\n".join(lines)
-    assert "page 4/4" in text and "theme dist" in text
+    assert "page 5/5" in text and "theme dist" in text
     assert "Probability Distributions" in lines[1] and "one example each" in lines[1]
     assert "CONTINUOUS · area under the curve = probability" in text
     assert "DISCRETE · bar height = probability" in text
@@ -164,7 +164,7 @@ def test_page_on_screen_reads_as_the_poster(tmp_path):
 
 def test_small_terminal_and_silence(tmp_path):
     app, _ = make_app(tmp_path)
-    app.page = 3
+    app.page = 4
     for k in range(180):  # three seconds of silence after the demo: every level settles to zero
         app.step(np.zeros(app.an.need), 40.0 + k / 60, 1 / 60)
     assert all(p.level < 0.05 for p in app.panels)
@@ -178,7 +178,7 @@ def test_small_terminal_and_silence(tmp_path):
 
 def test_a_picked_theme_wins(tmp_path):
     app, _ = make_app(tmp_path)
-    app.page = 3
+    app.page = 4
     assert app.page_theme() == "dist"
     app.key("t", 0)  # picking a theme: it shows on this page too
     assert app.theme_picked and app.page_theme() == app.cfg.theme
@@ -193,9 +193,9 @@ def test_cli_panels_page_and_formulas(tmp_path):
                                      capture_output=True, text=True, env=env, check=True).stdout
     out = run_("--panels", "dist", "--dump", "20", "--size", "168x50", "--no-color")
     assert "page 1/1" not in out and "8 Geometric" in out and "theme dist" in out
-    out = run_("--page", "4", "--dump", "20", "--size", "168x50", "--no-color")
-    assert "page 4/4" in out and "Probability Distributions" in out
-    out = run_("--page", "4", "--formulas")
+    out = run_("--page", "5", "--dump", "20", "--size", "168x50", "--no-color")
+    assert "page 5/5" in out and "Probability Distributions" in out
+    out = run_("--page", "5", "--formulas")
     assert "1. Normal" in out and "8. Geometric" in out and "λᵏ·e^(−λ) / k!" in out
     out = run_("--list-knobs", "poisson")
     assert "[tune.poisson]" in out and "lam_max" in out
@@ -205,7 +205,7 @@ def test_cli_panels_page_and_formulas(tmp_path):
 
 def test_grid_by_default_poster_rows_on_request(tmp_path):
     app, _ = make_app(tmp_path)
-    app.page = 3
+    app.page = 4
     run(app, 10)
     lines = plain(app.draw(168, 50, "demo"))
     # a grid like the other pages: the four continuous panels side by side, then the four discrete
