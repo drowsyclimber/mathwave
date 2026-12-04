@@ -64,7 +64,7 @@ def parse_args(argv=None):
     ap.add_argument("--audible", action="store_true", help="with --demo, also play the track through your speakers")
     ap.add_argument("--profile", help="activate a config profile (sections named like [tune.808@NAME])")
     ap.add_argument("--panels", help=f"comma list of panels (default: {','.join(DEFAULT_ORDER)})")
-    ap.add_argument("--layout", help="auto or COLSxROWS, for example 3x3")
+    ap.add_argument("--layout", help="auto or COLSxROWS, for example 3x3; rows lays the distributions page out as the poster's rows")
     ap.add_argument("--theme", choices=THEME_ORDER, help="color theme")
     ap.add_argument("--fps", type=int, help="frames per second (default 60)")
     ap.add_argument("--sensitivity", type=float, help="gain applied after normalization (default 1.0)")

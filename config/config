@@ -19,7 +19,8 @@ panels = 808, dive, reese, tan, fm, saw, sinc, logistic, spectrum, bell
 # geometric).
 # Default: this panels line, then the CERN page, the black hole page and the distributions page.
 # pages = math | cern | hole | dist
-# auto, or COLSxROWS such as 3x3 or 4x2
+# auto, or COLSxROWS such as 3x3 or 4x2. rows lays the distributions page out as the
+# poster's rows (one full-width row per distribution); other pages treat it as auto.
 layout = auto
 # 0 = no formulas, 1 = formula + live values, 2 = also the identity / pitch law
 formulas = 2

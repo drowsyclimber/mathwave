@@ -623,10 +623,11 @@ class Renderer:
         self.plot(scr, panel, r0 + 1, c0 + 2 + lw + 2, ih, cw, rgb, False)
 
     def draw_page(self, scr: Screen, panels: list[Panel], pal, top: int, cols: int, rows: int, footer: int,
-                  f: Features) -> bool:
+                  f: Features, layout: str = "auto") -> bool:
         """A page with a header and sections (the distributions page): its title line, then each section's
-        heading over its panels. Poster rows when every panel gets 5 rows and the terminal is 96 wide, a
-        compact grid otherwise. False when it does not fit, so the caller can say so."""
+        heading over a grid of its panels, like the other pages. layout = rows lays them out as the poster's
+        rows instead, when every panel gets 5 rows and the terminal is 96 wide. False when it does not fit,
+        so the caller can say so."""
         meta = panels[0].page
         S = self.styles
         r = top
@@ -649,7 +650,7 @@ class Renderer:
             used += hgt
         plans = []
         for (sec, idx), hgt in zip(groups, heights):
-            poster = cols >= 96 and hgt // max(1, len(idx)) >= 5
+            poster = layout == "rows" and cols >= 96 and hgt // max(1, len(idx)) >= 5
             rects = grid_layout(len(idx), cols, hgt, f"1x{len(idx)}" if poster else "auto", min_w=20, min_h=6)
             if rects is None:
                 return False
@@ -705,7 +706,9 @@ class Renderer:
         lines: list[tuple[str, int]] = []
         if footer >= 1:
             lines.append((panel.formula, text))
-        if footer >= 2 and panel.identity:
+        if footer >= 2 and getattr(panel, "desc", ""):  # the distributions: what it describes, and its example
+            lines += [(panel.desc, S.get((235, 235, 235))), (f"e.g. {panel.example}", main)]
+        elif footer >= 2 and panel.identity:
             lines.append((panel.identity, sub))
         if footer >= 1:
             lines.append((panel.live(), main))
@@ -848,9 +851,9 @@ class Renderer:
                     area = Rect(top, 0, rows - top - th, cols)
                 self.draw_tune(scr, side, tune, pal[focus])
             self.draw_panel(scr, area, panels[focus], focus, pal[focus], max(footer, 2), True, f)
-        elif (layout == "auto" and panels and getattr(panels[0], "page", None)
+        elif (layout in ("auto", "rows") and panels and getattr(panels[0], "page", None)
               and all(getattr(p, "page", None) is panels[0].page for p in panels)
-              and self.draw_page(scr, panels, pal, top, cols, rows, footer, f)):
+              and self.draw_page(scr, panels, pal, top, cols, rows, footer, f, layout)):
             pass
         else:
             rects = grid_layout(len(panels), cols, rows - top, layout)

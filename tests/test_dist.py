@@ -201,3 +201,20 @@ def test_cli_panels_page_and_formulas(tmp_path):
     assert "[tune.poisson]" in out and "lam_max" in out
     out = run_("--list-panels")
     assert "Distributions page (panels = dist):" in out and "rolls to a six" in out
+
+
+def test_grid_by_default_poster_rows_on_request(tmp_path):
+    app, _ = make_app(tmp_path)
+    app.page = 3
+    run(app, 10)
+    lines = plain(app.draw(168, 50, "demo"))
+    # a grid like the other pages: the four continuous panels side by side, then the four discrete
+    assert any("1 Normal" in ln and "4 Log-normal" in ln for ln in lines)
+    assert any("5 Bernoulli" in ln and "8 Geometric" in ln for ln in lines)
+    assert any("e.g. emails / hour" in ln for ln in lines)
+    app.cfg.layout = "rows"  # the poster's rows: one panel per row, its description beside the chart
+    lines = plain(app.draw(168, 50, "demo"))
+    assert not any("1 Normal" in ln and "2 Uniform" in ln for ln in lines)
+    assert any(ln.lstrip("│ ").startswith("f(x) = e^(−z²/2)") and "Symmetric bell" in ln for ln in lines)
+    app.page = 0  # rows means nothing on other pages: their usual grid
+    assert any("1 808" in ln and "2 " in ln.split("1 808", 1)[1] for ln in plain(app.draw(168, 50, "demo")))

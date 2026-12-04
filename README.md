@@ -12,7 +12,7 @@ Press `n` for a second page, [the CERN page](#the-cern-page): eleven panels that
 
 Press `n` again for [the black hole page](#the-black-hole-page): your last 66.5 seconds inside Sagittarius A*, with a lensed black hole drawn over every formula and each panel labeled PHYSICS, MIXED or METAPHOR. A `spin` knob turns it into a [spinning Kerr hole](#spin).
 
-Press `n` once more for [the distributions page](#the-distributions-page): eight probability distributions, one example each, laid out like the poster they come from, with the area under each curve and the height of each bar as the probability.
+Press `n` once more for [the distributions page](#the-distributions-page): eight probability distributions, one example each, after a poster reel, with the area under each curve and the height of each bar as the probability.
 
 [![mathwave distributions page](docs/mathwave-dist.png)](#the-distributions-page)
 
@@ -117,9 +117,9 @@ spin = 0.9
 
 ## The distributions page
 
-The fourth page, after the "Probability Distributions" poster reel by Data Science Foundry ([@datasciencefoundry](https://www.instagram.com/reel/DfpAdGfhUio/), set to SEVER, "Legacy"). The reel is one still poster for the whole track, so the page is one still layout too: all eight distributions play at once, as the poster's rows, and the music moves their parameters. Nothing is revealed in sequence.
+The fourth page, after the "Probability Distributions" poster reel by Data Science Foundry ([@datasciencefoundry](https://www.instagram.com/reel/DfpAdGfhUio/), set to SEVER, "Legacy"). The reel is one still poster for the whole track, so the page is one still layout too: all eight distributions play at once and the music moves their parameters. Nothing is revealed in sequence.
 
-Each row reads like the poster: the name in its color, the formula with its live values, the chart in the middle, then what it describes and an example. A dot marks each chart, in the panel's color on the curves and white on the bars, and the music moves it.
+The page is a grid like the others, under the poster's title and its two headings: the four continuous distributions across the top, the four discrete ones below. Each panel has its chart, its formula with live values, what it describes and an example, in its own color. A dot marks each chart, in the panel's color on the curves and white on the bars, and the music moves it.
 
 The rule the page shows:
 
@@ -139,7 +139,7 @@ The rule the page shows:
 
 The "driven by" column is a design proposal, not something in the reel: each sound was picked so its shape moves clearly. Every distribution has a `[tune.<key>]` section with the usual drive, gain, threshold, curve, min, max and smoothing keys, plus its own knobs (`mathwave --list-knobs poisson`), and works in tune mode.
 
-The page brings its own `dist` theme: black, a golden-yellow title, white text and the poster's color for each distribution. It shows unless you pick a theme with `--theme` or `t`, set a gradient, or set `page_themes = off` under `[color]`. Wide terminals (96 columns and 5 rows per panel) get the poster's rows; smaller ones a compact grid, with every detail one keypress away (`1`–`8`).
+The page brings its own `dist` theme: black, a golden-yellow title, white text and the poster's color for each distribution. It shows unless you pick a theme with `--theme` or `t`, set a gradient, or set `page_themes = off` under `[color]`. To lay it out as the poster does instead, one full-width row per distribution with its description beside the chart, set `layout = rows` under `[general]` or run `mathwave --layout rows` (it needs 96 columns and 5 rows per panel; other pages ignore it). Any panel is one keypress away full screen (`1`–`8`).
 
 ## Pages
 
