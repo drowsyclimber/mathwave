@@ -1,6 +1,6 @@
 # Maintainer: Mike Falls <96034740+drowsyclimber@users.noreply.github.com>
 pkgname=mathwave
-pkgver=0.9.0
+pkgver=0.9.1
 pkgrel=1
 pkgdesc="Cava-style terminal audio visualizer that drives a grid of math functions and prints their formulas"
 arch=('any')
@@ -16,7 +16,7 @@ optdepends=(
 )
 # AUR build from the tagged GitHub release.
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('4e246ba777a7a2271051636a275cf15ad2014b04702a7348248da26cd584626b')
+sha256sums=('bc818b88660ab171cd88378e27ba1d35613fbb6e3a6352ddf81ad88cb171b592')
 
 build() {
   cd "$pkgname-$pkgver"
