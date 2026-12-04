@@ -179,3 +179,22 @@ def test_cli(tmp_path):
     assert "[tune.knn]" in out and "speed" in out
     out = run_("--list-panels")
     assert "ML page (panels = ml):" in out and "logreg" in out
+
+
+
+def test_titles_follow_the_palette():
+    import re
+    from mathwave.dist import DIST
+    from mathwave.render import Renderer
+    f = Features()
+    for classes, gold in ((ml.ML, (255, 178, 63)), (DIST, (245, 197, 24))):
+        panels = [cls() for cls in classes]
+        for p in panels:
+            p.update(f, 1 / 60)
+
+        def title(theme):
+            line = Renderer(theme).render(panels, f, 168, 50)[1]
+            return tuple(int(v) for v in re.findall(r"38;2;(\d+);(\d+);(\d+)", line)[0])
+
+        assert title(panels[0].page_theme) == gold  # the page's own theme: its own title color
+        assert title("ocean") == (0x3d, 0x7c, 0xff)  # any other theme: the palette's first color

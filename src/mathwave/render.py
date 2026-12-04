@@ -755,8 +755,12 @@ class Renderer:
         meta = panels[0].page
         S = self.styles
         r = top
+        # the title's own color only with the page's own theme; any other (wal: the system palette) gives it the
+        # palette's first color, like the status line
+        own = not self.custom_colors and self.theme == meta.get("theme")
+        title_rgb = meta.get("title_rgb", (245, 197, 24)) if own else pal[0]
         title = meta["title"]
-        scr.text(r, 1, title, S.get(meta.get("title_rgb", (245, 197, 24)), bold=True), maxw=cols - 2)
+        scr.text(r, 1, title, S.get(title_rgb, bold=True), maxw=cols - 2)
         c = 1 + len(title) + 2
         if meta.get("subtitle") and c + 10 < cols:
             c += scr.text(r, c, meta["subtitle"], S.get((235, 235, 235)), maxw=cols - c - 1) + 2
@@ -782,8 +786,7 @@ class Renderer:
                 return False
             plans.append((sec, idx, hgt, rects, poster))
         if footer_line:  # e.g. the ML page's chapter strip, along the bottom
-            scr.text(rows - 1, max(0, (cols - len(footer_line)) // 2), footer_line,
-                     S.get(meta.get("title_rgb", (245, 197, 24))), maxw=cols)
+            scr.text(rows - 1, max(0, (cols - len(footer_line)) // 2), footer_line, S.get(title_rgb), maxw=cols)
         for sec, idx, hgt, rects, poster in plans:
             if headings[sec]:
                 scr.text(r, 1, headings[sec], S.get((200, 200, 200), bold=True), maxw=cols - 2)
