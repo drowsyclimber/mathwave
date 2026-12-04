@@ -1,6 +1,6 @@
 pkgbase = mathwave
 	pkgdesc = Cava-style terminal audio visualizer that drives a grid of math functions and prints their formulas
-	pkgver = 0.10.0
+	pkgver = 0.10.1
 	pkgrel = 1
 	url = https://github.com/drowsyclimber/mathwave
 	arch = any
@@ -15,7 +15,7 @@ pkgbase = mathwave
 	optdepends = libpulse: parec capture (works with PulseAudio and pipewire-pulse)
 	optdepends = pipewire: pw-record capture
 	optdepends = alsa-utils: aplay output for --demo --audible
-	source = mathwave-0.10.0.tar.gz::https://github.com/drowsyclimber/mathwave/archive/refs/tags/v0.10.0.tar.gz
-	sha256sums = 8e12a7fccfea23c78a839a4ffdff40afd5ee61810a0528d5c1d9c67f9a3eb953
+	source = mathwave-0.10.1.tar.gz::https://github.com/drowsyclimber/mathwave/archive/refs/tags/v0.10.1.tar.gz
+	sha256sums = 11f96e378d170ea67b89bce82ff4dddb6a78e500b20b8acc37fa588c11940d36
 
 pkgname = mathwave
